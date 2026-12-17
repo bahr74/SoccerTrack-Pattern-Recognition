@@ -1,0 +1,11 @@
+schema_version: phase3-1.0
+owner: member2
+enabled: false
+method: wbf
+model_ids: []
+weights: []
+iou_threshold: 0.55
+unmatched_policy: retain_with_documented_score
+score_calibration: unverified
+tta: {enabled: false, horizontal_flip: true}
+scientific_status: planned

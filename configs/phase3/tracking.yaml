@@ -1,0 +1,12 @@
+schema_version: phase3-1.0
+owner: member3
+tracker_id: bytetrack
+baseline_settings: outputs/phase2_final/phase2_20261125_01/selected_tracker_settings.json
+baseline: {track_high_thresh: 0.4, track_low_thresh: 0.1, new_track_thresh: 0.4, track_buffer: 30, match_thresh: 0.8, fuse_score: true, output_box: detection}
+max_candidates: 3
+selection_metric: hota
+frameset: win60s
+require_consecutive: true
+reid_enabled: false
+output_owner: member3
+scientific_status: planned

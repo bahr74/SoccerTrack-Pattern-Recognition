@@ -1,0 +1,10 @@
+schema_version: phase3-1.0
+historical_project: configs/project.yaml
+historical_evaluation: configs/evaluation.yaml
+outputs_root: outputs/phase3
+artifact_registry: configs/phase3/artifacts.local.json
+artifact_root_env: SOCCERTRACK_ARTIFACT_ROOT
+seed: 42
+development_splits: [train, val]
+held_out_enabled: false
+scientific_status: planned

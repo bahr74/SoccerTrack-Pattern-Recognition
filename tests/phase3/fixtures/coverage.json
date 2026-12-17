@@ -1,0 +1,15 @@
+{
+  "scientific_status": "synthetic",
+  "match": "999003",
+  "frames": [
+    0,
+    1,
+    2
+  ],
+  "empty_detection_frames": [
+    1
+  ],
+  "image_width": 640,
+  "image_height": 360,
+  "fps": 25.0
+}

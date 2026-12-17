@@ -1,0 +1,13 @@
+schema_version: phase3-1.0
+owner: member5
+pitch: {length_m: 105.0, width_m: 68.0, origin: centre, x_positive: right_in_declared_pitch_diagram, y_positive: up_in_declared_pitch_diagram}
+calibration_manifest: null
+metric_analytics_enabled: false
+projection: verify_panorama_geometry_first
+foot_point: bottom_centre
+smoothing: {method: savgol, window_frames: 13, polyorder: 2}
+gaps: {max_interpolate_frames: 2, split_on_identity_change: true}
+speed_bands_mps: [0, 5.5, 7.0]
+acceleration_threshold_mps2: 3.0
+output_owner: member5
+scientific_status: planned

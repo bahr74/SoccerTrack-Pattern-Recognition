@@ -1,0 +1,13 @@
+schema_version: phase3-1.0
+owner: member4
+canonical_protocol: configs/evaluation.yaml
+detection_frameset: eval10
+tracking_frameset: win60s
+held_out_frameset: full
+held_out_enabled: false
+freeze_manifest: null
+lead_approval_record: null
+primary_metrics: {detection: ap50_95, tracking: hota}
+xai: {method: detection_occlusion_sensitivity, selected_layer: null, target: actual_detection_score, max_cases: 6}
+output_owner: member4
+scientific_status: planned
