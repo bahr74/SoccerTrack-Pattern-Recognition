@@ -129,4 +129,3 @@ def test_04_plot_stage_figure(tmp_path):
     ret = plot_stage_figure(tmp_path / "missing_stages", frame_id=0, out_path=out_png)
     assert ret == out_png
     assert out_png.exists() and out_png.stat().st_size > 0
-

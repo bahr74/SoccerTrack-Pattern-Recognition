@@ -253,4 +253,3 @@ def test_07_download_dry_run(capsys, monkeypatch):
     assert "DRY RUN" in out
     assert "128057" in out
     assert "132831" in out
-

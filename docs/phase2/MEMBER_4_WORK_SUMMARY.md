@@ -1,7 +1,7 @@
 # Member 4 — Phase 2 Work Summary & Technical Explanation
 
-**Role:** Configuration, Visualisation, Documentation & Integration  
-**Branch:** `feature/visualization-docs`  
+**Role:** Configuration, Visualisation, Documentation & Integration
+**Branch:** `feature/visualization-docs`
 **Phase:** Phase 2 (Baseline Player Detection and Tracking on SoccerTrack v2)
 
 This document summarises all code, scripts, tests, notebook integration, and documentation implemented by Member 4 from the start of Phase 2, including post-merge integration with Member 2 (`feature/yolo-pipeline`) and Member 3 (`feature/evaluation`).

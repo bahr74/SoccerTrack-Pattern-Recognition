@@ -129,4 +129,3 @@ Key findings from the fixture (and expected to hold on real data):
 - The comparison overlay depends on both Members 1 and 2 producing their track tables.
 - The frozen test run (and all test-split metrics) requires the two test matches to be downloaded and the pipeline to be fully integrated on the lead machine.
 - Notebook full-mode execution requires all artefacts to exist in `outputs/`.
-
