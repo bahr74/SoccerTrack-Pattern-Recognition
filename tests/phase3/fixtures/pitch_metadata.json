@@ -1,0 +1,13 @@
+{
+  "scientific_status": "synthetic",
+  "units": "metres",
+  "origin": "centre",
+  "x_positive": "right in pitch diagram",
+  "y_positive": "up in pitch diagram",
+  "fps": 25,
+  "timestamp": "frame / fps",
+  "calibration_id": "synthetic_translation",
+  "interpolated_frames": [],
+  "smoothing": "none",
+  "invalid_projection_policy": "omit and record reason in sidecar"
+}

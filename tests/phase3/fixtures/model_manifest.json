@@ -1,0 +1,31 @@
+{
+  "schema_version": "phase3-1.0",
+  "scientific_status": "synthetic",
+  "model_id": "fixture_player",
+  "architecture": "synthetic-no-network",
+  "checkpoint_path": "artifact.txt",
+  "checkpoint_sha256": "96ba26911c1e396a1b467a9f5d4af65e618f02d87faa2d6b04fdebf6ff93c471",
+  "initial_weight_provenance": "synthetic text; not loadable model weights",
+  "training_split": "train",
+  "training_data_manifest": "synthetic_dataset.json",
+  "class_mapping": {
+    "0": "player"
+  },
+  "training_config": {
+    "synthetic": true
+  },
+  "training_image_size": 640,
+  "augmentation_config": {
+    "enabled": false
+  },
+  "best_epoch": 0,
+  "selection_metric": "not_measured",
+  "validation_results": {},
+  "environment": {
+    "device": "synthetic"
+  },
+  "git_commit": "16a5c824205e56043f82ac1f3365d27d53d20a65",
+  "reproduction_commands": [
+    "pytest tests/phase3"
+  ]
+}

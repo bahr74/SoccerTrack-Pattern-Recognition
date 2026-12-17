@@ -1,0 +1,13 @@
+schema_version: phase3-1.0
+owner: member2
+baseline_config: configs/yolo.yaml
+model_id: yolov8n_coco
+tiling: {tile_width: 1280, tile_height: 1080, overlap_px: 128, imgsz: 1280}
+inference: {conf_floor: 0.05, iou_nms_in_tile: 0.5, max_det_per_tile: 300, half: false}
+merge: {global_nms_iou: 0.5, pitch_filter: false}
+operating_threshold: 0.50
+candidate_grid: {overlap_px: [64, 128], imgsz: [960, 1280], global_nms_iou: [0.5, 0.6]}
+max_candidates: 4  # pre-register <=4 selected combinations, not Cartesian expansion
+selection_metric: ap50_95
+output_owner: member2
+scientific_status: planned

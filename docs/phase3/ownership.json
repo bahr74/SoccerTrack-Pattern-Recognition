@@ -1,0 +1,76 @@
+{
+  "schema_version": "phase3-1.0",
+  "members": {
+    "1": [
+      "src/soccertrack/phase3/dataset_yolo.py",
+      "src/soccertrack/phase3/augmentation.py",
+      "src/soccertrack/phase3/training.py",
+      "scripts/phase3/prepare_yolo_dataset.py",
+      "scripts/phase3/train_yolo.py",
+      "configs/phase3/training.yaml",
+      "tests/phase3/test_member1.py",
+      "notebooks/phase3/member_1.ipynb",
+      "demos/phase3/member1.py",
+      "docs/phase3/members/MEMBER_1_YOLO_TRAINING.md",
+      "docs/phase3/members/MEMBER_1_HANDOFF.md"
+    ],
+    "2": [
+      "src/soccertrack/phase3/detector.py",
+      "src/soccertrack/phase3/ensemble.py",
+      "scripts/phase3/run_detection.py",
+      "configs/phase3/detector.yaml",
+      "configs/phase3/ensemble.yaml",
+      "tests/phase3/test_member2.py",
+      "notebooks/phase3/member_2.ipynb",
+      "demos/phase3/member2.py",
+      "docs/phase3/members/MEMBER_2_DETECTOR_OPTIMIZATION.md",
+      "docs/phase3/members/MEMBER_2_HANDOFF.md"
+    ],
+    "3": [
+      "src/soccertrack/phase3/tracking.py",
+      "src/soccertrack/phase3/reid.py",
+      "scripts/phase3/run_tracking.py",
+      "configs/phase3/tracking.yaml",
+      "tests/phase3/test_member3.py",
+      "notebooks/phase3/member_3.ipynb",
+      "demos/phase3/member3.py",
+      "docs/phase3/members/MEMBER_3_ADVANCED_TRACKING.md",
+      "docs/phase3/members/MEMBER_3_HANDOFF.md"
+    ],
+    "4": [
+      "src/soccertrack/phase3/explainability.py",
+      "src/soccertrack/phase3/error_analysis.py",
+      "src/soccertrack/phase3/evaluation.py",
+      "scripts/phase3/run_explainability.py",
+      "scripts/phase3/run_evaluation.py",
+      "configs/phase3/evaluation.yaml",
+      "tests/phase3/test_member4.py",
+      "notebooks/phase3/member_4.ipynb",
+      "demos/phase3/member4.py",
+      "docs/phase3/members/MEMBER_4_EVALUATION_XAI.md",
+      "docs/phase3/members/MEMBER_4_HANDOFF.md"
+    ],
+    "5": [
+      "src/soccertrack/phase3/pitch.py",
+      "src/soccertrack/phase3/workload.py",
+      "scripts/phase3/run_workload.py",
+      "configs/phase3/workload.yaml",
+      "tests/phase3/test_member5.py",
+      "notebooks/phase3/member_5.ipynb",
+      "demos/phase3/member5.py",
+      "docs/phase3/members/MEMBER_5_FOOTBALL_ANALYTICS.md",
+      "docs/phase3/members/MEMBER_5_HANDOFF.md",
+      "src/soccertrack/pitch.py",
+      "src/soccertrack/workload.py",
+      "demos/phase3/app.py"
+    ]
+  },
+  "integration_lead": "all other Phase 3 files, root integration, canonical contracts/configuration, final notebook/report/slides",
+  "output_roots": {
+    "1": "outputs/phase3/member1/<run_id>/",
+    "2": "outputs/phase3/member2/<run_id>/",
+    "3": "outputs/phase3/member3/<run_id>/",
+    "4": "outputs/phase3/member4/<run_id>/",
+    "5": "outputs/phase3/member5/<run_id>/"
+  }
+}

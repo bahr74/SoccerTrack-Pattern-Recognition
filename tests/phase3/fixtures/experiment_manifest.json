@@ -1,0 +1,39 @@
+{
+  "schema_version": "phase3-1.0",
+  "run_id": "synthetic_contract",
+  "experiment_id": "fixture",
+  "owner": "integration_lead",
+  "split": "synthetic",
+  "match_ids": [
+    "999003"
+  ],
+  "frameset": "fixture3",
+  "frame_indices": [
+    0,
+    1,
+    2
+  ],
+  "model_id": "fixture_player",
+  "tracker_id": "fixture_tracker",
+  "config_hashes": {
+    "synthetic": "96ba26911c1e396a1b467a9f5d4af65e618f02d87faa2d6b04fdebf6ff93c471"
+  },
+  "input_hashes": {
+    "fixture": "96ba26911c1e396a1b467a9f5d4af65e618f02d87faa2d6b04fdebf6ff93c471"
+  },
+  "output_hashes": {
+    "fixture": "96ba26911c1e396a1b467a9f5d4af65e618f02d87faa2d6b04fdebf6ff93c471"
+  },
+  "runtime_scope": "synthetic; not a runtime benchmark",
+  "seeds": {
+    "python": 42
+  },
+  "environment": {
+    "device": "synthetic"
+  },
+  "scientific_status": "synthetic",
+  "git_commit": "16a5c824205e56043f82ac1f3365d27d53d20a65",
+  "reproduction_commands": [
+    "pytest tests/phase3"
+  ]
+}

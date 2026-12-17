@@ -1,0 +1,10 @@
+{
+  "scientific_status": "synthetic",
+  "train_matches": [
+    "999101"
+  ],
+  "val_matches": [
+    "999102"
+  ],
+  "tiles": []
+}
