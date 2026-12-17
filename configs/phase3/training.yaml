@@ -3,13 +3,14 @@ owner: member1
 initial_weights_id: yolov8n_coco
 architecture: yolov8n
 class_mapping: {0: player}
-dataset_manifest: null  # Member 1 creates a verified train/val manifest
+dataset_manifest: null  # supplied explicitly by --dataset and verified before training
 tile: {width: 1280, height: 1080, overlap_px: 128}
-sampling: {stride: 10, seed: 42, optional_train_enabled: false}
+sampling: {stride: 10, seed: 42, optional_train_enabled: false, max_frames_per_train_match: 32, max_frames_per_val_match: 32}
 partial_boxes: {min_visible_fraction: 0.5, min_side_px: 2} # proposed, justify on train/val
 smoke: {epochs: 1, max_source_frames_per_match: 2}
-train: {imgsz: 640, batch: 1, epochs: 30, patience: 7, optimizer: AdamW, lr0: 0.001, weight_decay: 0.0005, amp: true, seed: 42}
+train: {imgsz: 960, batch: 4, epochs: 20, patience: 7, optimizer: AdamW, lr0: 0.001, lrf: 0.1, weight_decay: 0.0005, amp: false, seed: 42, workers: 0, nbs: 16, warmup_epochs: 1.0, warmup_bias_lr: 0.001, cos_lr: true, deterministic: true, cache: false, rect: false, multi_scale: false, close_mosaic: 0, save_period: 5}
 augmentation: {fliplr: 0.5, flipud: 0.0, degrees: 0.0, mosaic: 0.0, mixup: 0.0, hsv_h: 0.015, hsv_s: 0.3, hsv_v: 0.2}
 selection: {split: val, metric: tile_map50_95, official_full_frame_required: true}
 output_owner: member1
-scientific_status: planned
+scientific_status: validation
+initial_weights_sha256: f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36

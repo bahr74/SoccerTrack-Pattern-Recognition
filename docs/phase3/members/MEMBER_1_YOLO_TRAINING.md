@@ -68,8 +68,8 @@ Read canonical soccertrack.contracts: Detection(frame,x,y,w,h,score), Track(fram
 PitchTrack(frame,track_id,x_m,y_m,quality), exact order/dtypes/serialization. Preserve canonical sidecars;
 attach Phase 3 manifests and complete frame coverage separately. Validate handoff hashes and provenance.
 Use your owned YAML files exactly as listed above; shared project/contract changes go to the lead.
-Proposed config values are not experimentally validated. Scientific functions currently raise NotImplementedError;
-replace only owned implementations. No fake successful return values.
+Member 1 scientific functions are implemented; other members' interfaces remain separate. Actual settings
+and resource measurements are recorded under outputs/phase3/member1/yolov8n_20261217_v1. No fake outputs.
 
 ## Experiments and priorities
 
@@ -82,8 +82,8 @@ decoded, sampled, annotation-inspected, enumerated or hashed; final test executi
 ## Required tests and visuals
 
 Implement real synthetic tests for: Box conversion; tile offsets; label normalization; partial boundary intersections; image-label alignment; empty frames; split leakage rejection; deterministic sampling; manifest/hash integrity; invalid/NaN/negative annotations.
-Current test_member1.py checks only scaffold ownership/import behavior and is not scientific acceptance.
-Keep this boundary clear when replacing/adding tests. Do not weaken the historical HOG assertion.
+test_member1.py now contains real synthetic conversion, geometry, split, augmentation and end-to-end
+preparation tests plus separately selected saved-artifact verification. Do not weaken the historical HOG assertion.
 
 Create actual visual evidence: Train/val distribution, boxed samples, native label conversion and augmentation examples, architecture diagram, loss and validation curves, best-epoch evidence.
 Plots require readable axes, units, legends and captions; videos preserve aspect/frame timing.
@@ -101,12 +101,15 @@ experiments/metrics/protocol, visuals, notebook execution, pending work and down
 
 From repository root, approved environment; set `$env:PYTHONPATH = (Resolve-Path src).Path`.
 Run `.venv/Scripts/python.exe -m pytest tests/phase3/test_member1.py -q -p no:cacheprovider`.
-The following are future command contracts: currently they fail explicitly until your implementation
-exists. After implementation, run only approved train/val work into a fresh directory:
+The CLI now implements preparation, training, smoke and explicit resume. Use a fresh dataset directory
+and a different fresh training directory; never overwrite existing datasets or historical runs:
 
 ```powershell
-.venv/Scripts/python.exe scripts/phase3/prepare_yolo_dataset.py --config configs/phase3/training.yaml --split train --registry configs/phase3/artifacts.local.json --output outputs/phase3/member1/REPLACE_WITH_FRESH_RUN_ID
-.venv/Scripts/python.exe scripts/phase3/train_yolo.py --config configs/phase3/training.yaml --split train --registry configs/phase3/artifacts.local.json --output outputs/phase3/member1/REPLACE_WITH_FRESH_RUN_ID
+$env:PYTHONPATH = (Resolve-Path src).Path
+.venv/Scripts/python.exe -B scripts/phase3/prepare_yolo_dataset.py --config configs/phase3/training.yaml --split train --output outputs/phase3/member1/NEW_RUN/dataset
+.venv/Scripts/python.exe -B scripts/phase3/train_yolo.py --config configs/phase3/training.yaml --dataset outputs/phase3/member1/NEW_RUN/dataset --output outputs/phase3/member1/NEW_RUN/primary --split train
+# After interruption only, preserve the same run and use its optimizer-bearing recovery checkpoint:
+.venv/Scripts/python.exe -B scripts/phase3/train_yolo.py --config configs/phase3/training.yaml --dataset outputs/phase3/member1/NEW_RUN/dataset --output outputs/phase3/member1/NEW_RUN/primary --split train --resume outputs/phase3/member1/NEW_RUN/primary/checkpoints/resume_last.pt
 ```
 
 ## Acceptance and scientific handoff
@@ -140,3 +143,21 @@ identity/score expectations; never hardcode an unproven scientific improvement.
 - `sampling`: {"source_frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], "stride": 10, "expected_frames": [0, 10, 20]}
 - `leakage`: {"train_matches": ["999101"], "val_matches": ["999101"], "expected": "reject"}
 - `invalid_boxes`: [[-1, 2, 3, 4], [1, 2, 0, 4], [1, 2, 3, -4]]
+
+## Execution note ? 17 December 2026
+
+Approved architecture base 0b0eec55ded909f10a2602e8b30afb727834aa84. The actual bounded dataset uses
+32 evenly spread stride-grid frames per active training match and 32 validation frames (640/128 tiles).
+Two one-epoch smoke tests measured 640/batch2 and 960/batch4 FP32. Primary uses 960/batch4, <=20 epochs,
+patience7, AdamW lr0=.001, cosine decay and the recorded conservative color/horizontal policy.
+FP32 follows the installed AMP warning for GTX1650-series hardware. See MEMBER_1_HANDOFF.md for real
+final results, exact hashes, tests, evidence, downstream transfer and limitations; this assignment alone
+must not be treated as final scientific acceptance.
+
+## Completed execution status
+
+P0 implementation, real20-epoch YOLOv8n fine-tuning, paired tile/canonical full-frame validation,
+executed scientific notebook (14/14 code cells, zero errors) and Member2 model bundle are complete; see MEMBER_1_HANDOFF.md for verified acceptance evidence.
+Selected primary epoch18; canonical E3 AP50:95=.6954 versus frozen pretrained.5552.
+P1 matched six-epoch LR comparison is complete; P2 YOLOv8s was not run without an approved local registry entry.
+The full handoff and final verification records, rather than this status paragraph alone, provide acceptance evidence.
