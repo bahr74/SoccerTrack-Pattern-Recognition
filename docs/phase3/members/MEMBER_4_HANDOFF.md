@@ -73,7 +73,7 @@ python scripts/phase3/run_evaluation.py --config configs/phase3/evaluation.yaml 
 python scripts/phase3/run_evaluation.py --config configs/phase3/evaluation.yaml --split val --registry configs/phase3/artifacts.m4.local.json --mode evaluate --output outputs/phase3/member4/<fresh_id>
 python scripts/phase3/run_explainability.py --config configs/phase3/evaluation.yaml --split val --registry configs/phase3/artifacts.m4.local.json --output outputs/phase3/member4/<fresh_id>
 ```
-Large artifacts (~15 MB figures/JSON; CSVs 0.7 MB each) go to the lead outside Git.
+**Artifacts available on request (not yet sent; Member 4 holds them).** Package `member4_transfer_20261218.zip` (482,162 bytes, SHA-256 `43111fb5736cbbcb687005be9c3d7ed12c6479b7266db40a1511e751efc8b050`) containing `results/` (certification.json, evaluation.json, D1 and D4 E3 metrics, explanations.json), `reproduced_detections/` (Member 4's own D1 and D4_imgsz960 re-runs with `.meta.json`; **not** Member 2's canonical files) and `SHA256SUMS.txt`. The lead can ask Member 4 for it; the PNG figures are already in this PR under `member4_figures/`.
 
 ## 8. Manual staging (never `git add .`)
 ```powershell
