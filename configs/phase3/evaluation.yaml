@@ -4,10 +4,43 @@ canonical_protocol: configs/evaluation.yaml
 detection_frameset: eval10
 tracking_frameset: win60s
 held_out_frameset: full
+# Held-out access is NOT enabled by any flag here. It needs a lead-approved freeze manifest + approval record
+# verified by soccertrack.phase3.evaluation.require_authorization. These two fields stay null in development.
 held_out_enabled: false
 freeze_manifest: null
 lead_approval_record: null
 primary_metrics: {detection: ap50_95, tracking: hota}
-xai: {method: detection_occlusion_sensitivity, selected_layer: null, target: actual_detection_score, max_cases: 6}
+xai: {method: detection_occlusion_sensitivity, selected_layer: null, target: actual_detection_score, max_cases: 6,
+      patch: 48, stride: 24, fill: mean, context_margin: 1.5, iou_min: 0.5, iou_min_fn: 0.3, seed: 0,
+      detections_artifact: detections_D1, imgsz: 960, conf_floor: 0.05, threshold: 0.5, frameset: eval10, match: "117093"}
+# Certification of serialized Member 1 / Member 2 / Member 3 results (artifact ids resolve via the local registry)
+certify:
+  - id: D0_vs_D1_member1
+    artifact: member1_full_frame_comparison
+    baseline_key: baseline
+    candidate_key: fine_tuned
+    model_manifest_artifact: member1_model_manifest
+    checkpoint_artifact: member1_checkpoint
+    reported_claims: {f1: 0.9221, ap50: 0.9576, ap50_95: 0.6954}   # from the Member 1 handoff message
+    experiment_manifest_artifact: member1_full_frame_experiment_manifest
+    registry_kind: validation_detection              # experiment_registry.json key: exact eval10 frame indices
+    # Accepted Phase 2 YOLOv8n row, docs/phase3/PHASE2_BASELINE.md (D0 must equal it)
+    accepted_baseline: {precision: 0.7886, recall: 0.8458, f1: 0.8162, ap50: 0.7739, ap50_95: 0.5552}
+    accepted_baseline_model_sha256: f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36
+experiment_registry: docs/phase3/experiment_registry.json
+# Reference paper (Scott et al., arXiv:2508.01802v2) protocol, as read on 2026-12-18; for context only
+reference_protocol:
+  tasks: [game_state_reconstruction_GS-HOTA, ball_action_spotting_mAP]
+  detector_AP_reported: false
+  box_MOT_reported: false
+  coordinates: pitch metres 105x68 (GSR); image-space boxes only in the curated 4-minute subset
+  test_matches: [M7, M9]
+  direct_numeric_comparison: not_valid
+evaluate:
+  runs:
+    - {id: D1_epoch18, detections_artifact: detections_D1, experiment_artifact: detections_D1_experiment, registry_kind: validation_detection}
+    - {id: D4_imgsz960, detections_artifact: detections_D4, experiment_artifact: detections_D4_experiment, registry_kind: validation_detection}
+  gallery_per_kind: 3
+error_analysis: {iou: 0.5, threshold: 0.5, height_bins_px: [0, 30, 45, 60, 100000], crowding_iou_bins: [0.0, 0.1, 0.3, 1.01], grid: [3, 3]}
 output_owner: member4
 scientific_status: planned
