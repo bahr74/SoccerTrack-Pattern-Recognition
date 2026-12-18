@@ -21,6 +21,10 @@ Every document listed in the prompt was read in full (first pass partly after co
 ## 2. Implementation (owned files only)
 `src/soccertrack/phase3/evaluation.py` (frozen-test gate, protocol comparability, recomputation, registry frame check, hash verification, ablation table, `evaluate_run`), `error_analysis.py` (canonical matcher; FP taxonomy; strata by size/crowding/neighbours/region; per-stratum AP; plots), `explainability.py` (occlusion sensitivity on the actual detection response, counterfactual FN rule, sanity checks, alignment helpers, hash-verified `load_yolo_predict_fn`, case selection, overlay/gallery renderers), `scripts/phase3/run_evaluation.py` (`certify` and `evaluate` modes), `scripts/phase3/run_explainability.py`, `configs/phase3/evaluation.yaml`, `demos/phase3/member4.py`, `tests/phase3/test_member4.py`, `notebooks/phase3/member_4.ipynb` (executed, 4.6 MB because of embedded figures), this file and `MEMBER_4_EVALUATION_XAI.md` (status line). Method: occlusion sensitivity (selected layer N/A); EigenCAM/Grad-CAM not implemented.
 
+### 2b. Added after the first PR commit
+* Notebook: D0 / D1 / D4 ablation table (transfer learning +0.140 AP50:95; inference change +0.005), cache-hash verification of every file read, prepared (not executed) final held-out protocol, pending-inputs table, outdated "blocked" text removed; re-executed without errors.
+* **Integration request M4-01 (lead):** lightweight PNG copies of the real figures in `docs/phase3/members/member4_figures/` (13 PNGs + README, ~4 MB) so reviewers can see them in the PR. This path is not on the ownership list; remove it if declined — nothing depends on it.
+
 ## 3. Tests executed
 `python -m pytest tests/phase3/test_member4.py -q -p no:cacheprovider` → **34 passed**. Whole `tests/phase3`: 85 pass, 7 fail:
 * 4 pre-existing (`test_contracts` round-trip/registry; Windows `autocrlf` changes fixture bytes — Member 1 reported the same as lead request M1-01);
@@ -78,6 +82,7 @@ git add src/soccertrack/phase3/explainability.py src/soccertrack/phase3/error_an
 git add scripts/phase3/run_explainability.py scripts/phase3/run_evaluation.py configs/phase3/evaluation.yaml
 git add tests/phase3/test_member4.py notebooks/phase3/member_4.ipynb demos/phase3/member4.py
 git add docs/phase3/members/MEMBER_4_HANDOFF.md docs/phase3/members/MEMBER_4_EVALUATION_XAI.md
+git add docs/phase3/members/member4_figures/README.md docs/phase3/members/member4_figures/*.png   # integration request M4-01
 git diff --cached --name-only; git diff --cached --check
 ```
 PR base: `feature/phase3-integration`.
