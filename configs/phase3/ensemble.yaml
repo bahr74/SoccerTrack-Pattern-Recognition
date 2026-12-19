@@ -5,7 +5,13 @@ method: wbf
 model_ids: []
 weights: []
 iou_threshold: 0.55
-unmatched_policy: retain_with_documented_score
-score_calibration: unverified
+unmatched_policy: retain unchanged as singleton cluster
+coordinate_policy: original_frame_xyxy_then_canonical_xywh
+coverage_policy: require identical explicit frame coverage, including empty frames
+missing_source_policy: reject partial fusion when configured model_ids are absent; empty unconfigured input returns empty canonical table
+confidence_normalization: none; output score is arithmetic mean of cluster member scores
+coordinate_weight: model_weight_times_detection_score
+score_calibration: unverified; fused score is not calibrated probability
+deterministic_order: frame, score descending, x ascending, y ascending
 tta: {enabled: false, horizontal_flip: true}
 scientific_status: planned
