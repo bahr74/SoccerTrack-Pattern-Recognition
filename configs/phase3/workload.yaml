@@ -1,13 +1,72 @@
 schema_version: phase3-1.0
 owner: member5
+# Canonical PitchTrack frame: centred 105 x 68 m; x_m positive towards the right of the camera view,
+# y_m positive towards the far touchline ("up" when drawn as the camera sees the pitch). The source
+# orientation is MEASURED from the calibration landmarks by soccertrack.pitch.load_calibration.
 pitch: {length_m: 105.0, width_m: 68.0, origin: centre, x_positive: right_in_declared_pitch_diagram, y_positive: up_in_declared_pitch_diagram}
 calibration_manifest: null
+# Static default. Metric (metre / speed) outputs are never switched on by hand: run_workload.py enables them
+# for a run only when the pre-registered W1 validity gate below passes, and records the gate in the manifest.
 metric_analytics_enabled: false
 projection: verify_panorama_geometry_first
 foot_point: bottom_centre
-smoothing: {method: savgol, window_frames: 13, polyorder: 2}
+fps: 25.0
+# Savitzky-Golay window: 13 frames was pre-registered; on the validation GT it FAILED the plausibility rule below
+# (p90 of per-player peak speed 20.2 m/s, max 29.9 m/s) because far-side foot points move up to ~0.4 m per pixel
+# of annotation jitter. The rule was then fixed and the smallest passing tested window adopted: 37 frames
+# (1.48 s, ~1.5 Hz cut-off). Run m5_val_117093_20261219_01 used 25 frames and failed the rule by 0.04 m/s after
+# the jump-localisation fix; it is kept as superseded. Post-hoc choice on validation GT; run_workload.py re-checks it.
+smoothing: {method: savgol, window_frames: 37, polyorder: 2}
+smoothing_selection:
+  preregistered_window_frames: 13
+  rule: "smallest tested window whose 90th percentile of per-player GT peak speed is <= 10.5 m/s"
+  plausible_peak_p90_max_mps: 10.5
 gaps: {max_interpolate_frames: 2, split_on_identity_change: true}
+max_step_speed_mps: 12.0     # robust teleport detector (median of 5 rows before/after); breaks, never bridges
+jump_window_frames: 5
+min_segment_frames: 13       # shorter fragments are excluded from kinematics (counted)
+truncation_ratio: 0.7        # quality 0 when a box is shorter than 0.7 x its track's running median height
+use_quality0: false
 speed_bands_mps: [0, 5.5, 7.0]
 acceleration_threshold_mps2: 3.0
+min_event_s: 0.5
+implausible_speed_mps: 12.0
 output_owner: member5
-scientific_status: planned
+scientific_status: validation
+
+# ---- W1: pre-registered calibration candidates, selection rule and validity gate (fixed before the real run) ----
+w1:
+  match: "117093"
+  expected_image_size: [4096, 1080]
+  candidates:
+    - {id: C0_raw_homography, method: raw_homography}
+    - {id: C1_official_homography, method: official_homography}
+    - {id: C2_fisheye_homography, method: fisheye_homography}
+    - {id: C3_fisheye_poly2, method: fisheye_homography_poly, poly_degree: 2, poly_ridge: 0.1}
+    - {id: C4_fisheye_poly3, method: fisheye_homography_poly, poly_degree: 3, poly_ridge: 0.1}
+  selection: "fold-free candidates only; lowest leave-one-out median error; if within 0.05 m, lower LOO p90; then fewer parameters"
+  gate: {loo_median_max_m: 3.0, loo_p90_max_m: 5.0, require_fold_free: true}
+  overlay_frame: 0
+
+# ---- W2: experiments (validation match 117093 only) ----
+w2:
+  gt_frames: {start: 0, stop: 5976}          # full validation clip for GT-derived analytics
+  comparison_frames: {start: 0, stop: 1500}  # win60s, identical to Member 3 tracking runs
+  primary_runs: [T0_reference, T1b_stricter_births]
+  supplementary_runs: [T1a_looser_match, T1c_combined, T2_botsort, T3_stitch_motion]
+  match_iou: 0.5                              # greedy per-frame IoU association prediction <-> GT for paired analysis
+  min_track_frames: 25                        # prediction tracks shorter than 1 s are reported but not paired
+  smoothing_sensitivity_windows: [1, 5, 9, 13, 25, 37, 51]
+  simulation:
+    seed: 42
+    jitter_px: [1, 2, 4]
+    drop_rate: [0.05, 0.2]
+    fragment_every_s: [10, 2]
+    id_swaps_per_min: [2, 10]
+
+# ---- W3: GUI cache ----
+w3:
+  frame_stride: 5
+  frame_width: 2048
+  jpeg_quality: 80
+  demo_video: {start: 0, stop: 750, width: 1280}
