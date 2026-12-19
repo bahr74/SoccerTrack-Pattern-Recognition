@@ -145,8 +145,16 @@ def evaluate_mode(cfg, registry, root, out, args):
         if match not in gt_cache:
             gt_cache[match] = data_io.load_gt_tracks(match, sources)
         gt = gt_cache[match]
-        exp = json.loads(resolve_artifact(run["experiment_artifact"], registry, root).read_text(encoding="utf-8"))
-        reg_check = EV.verify_against_registry(exp, reg_json, kind=run["registry_kind"])
+        if run.get("experiment_artifact"):
+            exp = json.loads(resolve_artifact(run["experiment_artifact"], registry, root).read_text(encoding="utf-8"))
+            reg_check = EV.verify_against_registry(exp, reg_json, kind=run["registry_kind"])
+        else:   # no Phase 3 experiment manifest (Phase 2 cache): check the canonical sidecar's frames against the registry instead
+            exp_frames = reg_json[run["registry_kind"]]["frame_indices"]
+            f = meta["frames"]
+            if list(range(f["start"], f["stop"], f["stride"])) != exp_frames or [meta["match"]] != [reg_json[run["registry_kind"]]["match"]]:
+                raise EV.ProtocolMismatch(f"{run['id']}: sidecar frames/match differ from experiment_registry")
+            reg_check = {"experiment_id": None, "kind": run["registry_kind"], "n_frames": len(exp_frames), "frame_indices_identical": True,
+                         "note": "no experiment manifest supplied; frames verified from the canonical .meta.json sidecar"}
         doc = E.evaluate_detections(csv, gt, ev_cfg, ground_truth=f"soccertrack:{match}")
         det = contracts.read_table(csv, "detections")
         rep = EA.analyse_errors(det, gt, {**meta, "image_size": [meta["image_width"], meta["image_height"]]}, cfg["error_analysis"])

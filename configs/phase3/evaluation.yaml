@@ -38,8 +38,9 @@ reference_protocol:
   direct_numeric_comparison: not_valid
 evaluate:
   runs:
-    - {id: D1_epoch18, detections_artifact: detections_D1, experiment_artifact: detections_D1_experiment, registry_kind: validation_detection}
-    - {id: D4_imgsz960, detections_artifact: detections_D4, experiment_artifact: detections_D4_experiment, registry_kind: validation_detection}
+    - {id: D0_pretrained, detections_artifact: detections_D0_M1, experiment_artifact: null, registry_kind: validation_detection}   # Member 1 / Phase 2 cache, hash-verified against comparison.json
+    - {id: D1_epoch18, detections_artifact: detections_D1_M1, experiment_artifact: null, registry_kind: validation_detection}      # Member 1 file; hash == comparison.json (Member 2's D1 sidecar carries a different detector-config hash, so the canonical evaluator rejects it; its CSV is byte-identical to Member 4's reproduction)
+    - {id: D4_imgsz960, detections_artifact: detections_D4_M2, experiment_artifact: detections_D4_M2_experiment, registry_kind: validation_detection}    # Member 2 canonical file
   gallery_per_kind: 3
 error_analysis: {iou: 0.5, threshold: 0.5, height_bins_px: [0, 30, 45, 60, 100000], crowding_iou_bins: [0.0, 0.1, 0.3, 1.01], grid: [3, 3]}
 output_owner: member4
