@@ -138,3 +138,7 @@ identity/score expectations; never hardcode an unproven scientific improvement.
 - `empty_predictions`: {"gt_boxes": 1, "pred_boxes": 0, "expected": {"tp": 0, "fp": 0, "fn": 1}}
 - `xai_alignment`: {"original_size": [640, 360], "crop_origin": [40, 20], "crop_pixel": [10, 5], "expected_original_pixel": [50, 25]}
 - `authorization`: "Reject test split before resolver/reader invocation; use a mock reader that fails if called."
+
+
+## Status (2026-12-18)
+P0 X1/X2/X3 executed on real validation data (match 117093, eval10, 598 frames); D0/D1/D4 certified; open: D0 per-stratum, tracking certification (Member 3), frozen test (lead). See MEMBER_4_HANDOFF.md.
