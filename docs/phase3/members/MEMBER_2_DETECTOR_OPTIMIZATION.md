@@ -1,5 +1,12 @@
 # Member 2: Detector optimization and ensemble
 
+## Current implementation status - 18 Dec 2026
+
+The implementation provides an explicit-manifest detection runner, deterministic WBF for compatible
+single-class sources, a bounded four-candidate inference config, synthetic contract tests, and a provenance
+notebook. The epoch-18 Member 1 checkpoint and paired 598-frame D0/D1 summary have since been received
+and hash-verified. The approved P0 D4 validation has now run on the 598-frame eval10 set: D4_imgsz960 was selected by AP50:95 (.7004), with P/R/F1 .9621/.9412/.9516 and CPU inference time 144.11 s. The three candidate results and D1 baseline are recorded in MEMBER_2_HANDOFF.md and the ignored output comparison summary. D5/WBF remains optional P2 work. See [Member 2 handoff](MEMBER_2_HANDOFF.md) for the full candidate table, hashes and artifact paths.
+
 ## Context and objective
 
 SBES 426 SoccerTrack final phase, deadline 19 December 2026 Cairo; Phase 2 merged PR #7 at 16a5c82.
@@ -39,7 +46,7 @@ require a documented lead integration request. See ../ownership.json. Output roo
 
 Start now with Phase 2 weights/cached Detection tables and provenance. Later consume Member 1 immutable model manifest, verifying architecture and class mapping (COCO person0 versus fine-tuned player0).
 
-Use the portable registry and approved environment in ../DATA_AND_SETUP.md. No implicit drive assumptions,
+Use the portable registry and approved environment in ../DATA_AND_SETUP.md. Model/data downloads and package installation require explicit approval. For the completed run, the user approved the CPU-only Python 3.12 environment and the pinned official 117093 validation files; no held-out data was accessed.
 package installs/upgrades, model/dataset downloads or downloader dry-runs. Missing artifacts/dependencies
 must be documented. Independent cached/synthetic work proceeds while awaiting a new upstream artifact.
 
@@ -67,12 +74,12 @@ Read canonical soccertrack.contracts: Detection(frame,x,y,w,h,score), Track(fram
 PitchTrack(frame,track_id,x_m,y_m,quality), exact order/dtypes/serialization. Preserve canonical sidecars;
 attach Phase 3 manifests and complete frame coverage separately. Validate handoff hashes and provenance.
 Use your owned YAML files exactly as listed above; shared project/contract changes go to the lead.
-Proposed config values are not experimentally validated. Scientific functions currently raise NotImplementedError;
+D4 candidate settings were experimentally evaluated on the approved validation protocol; D4_imgsz960 is selected by AP50:95. Other future proposals remain unvalidated. Replace only owned implementations; do not fabricate successful results.
 replace only owned implementations. No fake successful return values.
 
 ## Experiments and priorities
 
-P0 D0/D1 reference/selected D4. Optional D2/D5/D6 P2. Model-training change and inference change remain separable.
+P0 D1 and all registered D4 candidates are complete; D4_imgsz960 is selected. Optional D2/D5/D6 P2 remain outside this acceptance. Model-training change and inference change remain separable.
 
 See ../EXPERIMENT_MATRIX.md and registry for controls, exact validation frame indices, metric/evidence,
 compute budget and dependency gates. All new real work is train/val only. No held-out data may be opened,
