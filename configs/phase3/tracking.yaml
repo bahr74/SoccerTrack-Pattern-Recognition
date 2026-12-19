@@ -2,11 +2,47 @@ schema_version: phase3-1.0
 owner: member3
 tracker_id: bytetrack
 baseline_settings: outputs/phase2_final/phase2_20261125_01/selected_tracker_settings.json
+# T0: accepted Phase 2 reference (conservative ByteTrack). output_box=detection: observed boxes only.
 baseline: {track_high_thresh: 0.4, track_low_thresh: 0.1, new_track_thresh: 0.4, track_buffer: 30, match_thresh: 0.8, fuse_score: true, output_box: detection}
 max_candidates: 3
 selection_metric: hota
+tie_break: [idf1, idsw_lower, frag_lower]   # pre-registered before any run
 frameset: win60s
+frames: {start: 0, stop: 1500, stride: 1}
+match: '117093'
+split: val
 require_consecutive: true
-reid_enabled: false
+output_policy: observed
+# Pre-registered before running (T1: <= 3 ByteTrack candidates; T2: alternative tracker). Each overrides baseline.
+candidates:
+  - id: T1a_looser_match
+    tracker: bytetrack
+    rationale: small boxes (~25x55 px) lose IoU quickly under motion; allow a higher association cost ceiling
+    overrides: {match_thresh: 0.9}
+  - id: T1b_stricter_births
+    tracker: bytetrack
+    rationale: Phase 2 YOLO+ByteTrack had many false positives; require more confidence to start a track
+    overrides: {new_track_thresh: 0.6}
+  - id: T1c_combined
+    tracker: bytetrack
+    rationale: both changes together
+    overrides: {match_thresh: 0.9, new_track_thresh: 0.6}
+  - id: T2_botsort
+    tracker: botsort
+    rationale: installed ultralytics BoT-SORT (XYWH Kalman); GMC off because the panoramic camera is fixed and no frames are read; no ReID weights
+    overrides: {gmc_method: none, with_reid: false}
+# T3 (P2): tracklet stitching on the selected tracker output. Relabels IDs only; never adds boxes.
+stitching:
+  enabled: true
+  max_gap: 50
+  velocity_window: 10
+  gate_base: 0.75
+  gate_per_frame: 0.05
+  gate_max: 3.0
+  max_height_ratio: 1.5
+  appearance_weight: 0.0       # set > 0 only when the local validation video is available
+  appearance_variant_weight: 0.5
+reid_enabled: false            # external ReID networks are not authorised (no weight downloads)
+similarity_threshold: 0.5
 output_owner: member3
-scientific_status: planned
+scientific_status: development
