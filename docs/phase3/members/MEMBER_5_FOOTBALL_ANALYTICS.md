@@ -1,5 +1,11 @@
 # Member 5: Football analytics and integrated application
 
+> **Status (19 Dec 2026):** W1 (P0), W2 (P1) and W3 (P0) implemented and executed on validation match 117093;
+> final run `m5_val_117093_20261219_04`. W1 gate passed (selected mapping LOO median 1.53 m), so metric analytics
+> are enabled for that run. Pending upstream: D-final + T1b workload row (Member 2 `win60s` detections).
+> Evidence, tests and hashes: [MEMBER_5_HANDOFF.md](MEMBER_5_HANDOFF.md); explanation:
+> [MEMBER_5_WORK_EXPLAINED.md](MEMBER_5_WORK_EXPLAINED.md). The assignment text below is unchanged.
+
 ## Context and objective
 
 SBES 426 SoccerTrack final phase, deadline 19 December 2026 Cairo; Phase 2 merged PR #7 at 16a5c82.
