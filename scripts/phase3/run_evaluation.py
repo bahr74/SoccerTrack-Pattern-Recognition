@@ -206,7 +206,7 @@ def evaluate_mode(cfg, registry, root, out, args):
     return {"evaluations": results}
 
 
-def recount_tracking(run: Path, handoff: Path, n_gt: int) -> dict:
+def recount_tracking(run: Path, handoff: Path, n_gt: int, workspace: Path) -> dict:
     """Hash-verify Member 3's Track tables and recount FP/FN/IDSW/MOTA independently (CLEAR-MOT; not HOTA/IDF1)."""
     import csv
     from collections import defaultdict
@@ -233,7 +233,34 @@ def recount_tracking(run: Path, handoff: Path, n_gt: int) -> dict:
         out["runs"][name] = entry
         ok &= entry["ok"]
     out["all_ok"] = bool(ok)
+    out["canonical"] = canonical_tracking(run, manifest, reported, Path(workspace))
+    out["all_ok"] = bool(out["all_ok"] and out["canonical"]["all_ok"])
     return out
+
+
+def canonical_tracking(run: Path, manifest: dict, reported: dict, workspace: Path) -> dict:
+    """Canonical E4 (soccertrack.evaluate.evaluate_tracking, TrackEval) on Member 3's Track tables vs the FULL official GT
+    loaded by Member 4 (not Member 3's exported gt.txt). Runs without canonical metadata (T2 BoT-SORT) are listed, not evaluated."""
+    from soccertrack import config as C, contracts, data_io, evaluate as E
+    gt = data_io.load_gt_tracks("117093", C.load_data_sources())
+    ev_cfg = E.load_evaluation_config()
+    res = {"scope": "TrackEval HOTA/CLEAR/Identity via the canonical evaluator; GT = official 117093 annotations loaded independently", "runs": {}, "not_evaluated": {}}
+    ok = True
+    for name in manifest["output_hashes"]:
+        csv = run / "tracks" / f"{name}.csv"
+        if not csv.with_suffix(".meta.json").is_file():
+            res["not_evaluated"][name] = "no canonical .meta.json (tracker id not registered in contracts.TRACKER_IDS); Member 3 documented this"
+            continue
+        doc = E.evaluate_tracking(csv, gt, ev_cfg, workspace_root=workspace / "trackeval", ground_truth="soccertrack:117093")
+        m = doc["metrics"]; rep = reported[name.split("_")[0]]
+        diffs = {k: round(float(m[k]) - float(rep[k]), 4) for k in ("hota", "deta", "assa", "idf1", "mota") if rep.get(k) is not None}
+        entry = {"recomputed": {k: round(float(m[k]), 4) for k in ("hota", "deta", "assa", "loca", "idf1", "mota")} | {"idsw": int(m["idsw"])},
+                 "reported": {k: rep.get(k) for k in ("hota", "deta", "assa", "idf1", "mota", "idsw")}, "difference": diffs,
+                 "max_abs_difference": max(abs(v) for v in diffs.values()), "idsw_equal": int(m["idsw"]) == int(rep["idsw"])}
+        entry["ok"] = entry["max_abs_difference"] <= 6e-4 and entry["idsw_equal"]
+        res["runs"][name] = entry; ok &= entry["ok"]
+    res["all_ok"] = bool(ok)
+    return res
 
 
 def main() -> None:
@@ -257,7 +284,7 @@ def main() -> None:
         report = EV.certify_tracking_report(EV.parse_tracking_table(Path(tcfg["member3_handoff"]).read_text(encoding="utf-8")), n_gt=tcfg["n_gt"],
                                             accepted_t0=tcfg["accepted_phase2_t0"], candidates=[c["id"] for c in tracking["candidates"]])
         if args.tracking_run:
-            report["recount_from_tracks"] = recount_tracking(Path(args.tracking_run), Path(tcfg["member3_handoff"]), tcfg["n_gt"])
+            report["recount_from_tracks"] = recount_tracking(Path(args.tracking_run), Path(tcfg["member3_handoff"]), tcfg["n_gt"], out)
             report["all_ok"] = bool(report["all_ok"] and report["recount_from_tracks"]["all_ok"])
         report["tracking_config"] = {"selection_metric": tracking["selection_metric"], "tie_break": tracking["tie_break"], "frames": tracking["frames"], "match": tracking["match"]}
         report["run"] = {"owner": "member4", "mode": args.mode, "split": args.split, "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
