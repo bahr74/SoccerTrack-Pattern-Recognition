@@ -1,7 +1,7 @@
 # Member 4 handoff — Scientific evaluation and detection XAI
 
-**Branch:** `feature/phase3-evaluation-xai` (base `0b0eec55ded909f10a2602e8b30afb727834aa84`; nothing staged/committed/pushed by the agent).
-**Acceptance status: P0 DONE on available inputs; two dependent items open.** X1, X2, X3 and certification of D0/D1/D4 are executed on real validation data, now including per-stratum **D0** and Member 2's canonical D4 file (received 2026-12-19). Still open: **tracking certification T0–T3** (Member 3 has pushed nothing) and the frozen held-out run (lead gate, not authorised).
+**Branch:** `feature/phase3-evaluation-xai` (PR #10 merged into `feature/phase3-integration`; this branch then fast-forwarded to `main` `4fa4ad2`, which contains Members 1, 2, 3, 5). Commits and pushes in this round were made by the agent at the user's explicit request; nothing was merged by the agent.
+**Acceptance status: P0 DONE; nothing in Member 4's scope is waiting on a teammate except the optional D-final rows and the lead's gate.** X1, X2, X3 and certification of D0/D1/D4 are executed on real validation data (D0, D1, D4 from files received from Members 1 and 2). Members 3 and 5 are merged: their reported tracking numbers are **consistency-certified** (section 4.5); their calibration/workload were **not** recomputed here; Member 3's tracking counts were recounted from his real Track tables (section 4.5). Still open: the **frozen held-out run** (lead gate, not authorised).
 
 ## 0. Scope of the data (read first)
 Validation match **117093 is a 4-minute curated clip** (5,976 frames, 25 fps, 4096×1080), not a full match. `eval10` = frames 0,10,…,5970 (**598 frames**, 13,156 GT boxes); `win60s` = first 1,500 frames. Every number below is for those frames only. The held-out test is the two fixed matches 128057/132831 (`configs/project.yaml`), evaluated once by the lead for the whole team; members cannot choose different clips.
@@ -9,7 +9,7 @@ Validation match **117093 is a 4-minute curated clip** (5,976 frames, 25 fps, 40
 ## 1. Process disclosure (rules in the Member 4 prompt vs what happened)
 | Prompt rule | What happened |
 |---|---|
-| No package installs | `ultralytics==8.4.182` (the team pin; adds `torchvision 0.29.2+cpu`, `polars`, `ultralytics-thop`, a few small deps, upgrades nothing) was installed into the user-level Python 3.14 **at the user's explicit instruction**. A copy of the same version already existed in an unrelated project venv, which I did not know about; it was not used. |
+| No package installs | **2026-12-20: `trackeval==1.3.0` (the team pin in `requirements.txt`, `--no-deps`) was installed with the user's explicit instruction, relayed as the lead's approval.** `ultralytics==8.4.182` (the team pin; adds `torchvision 0.29.2+cpu`, `polars`, `ultralytics-thop`, a few small deps, upgrades nothing) was installed into the user-level Python 3.14 **at the user's explicit instruction**. A copy of the same version already existed in an unrelated project venv, which I did not know about; it was not used. |
 | No data downloads | `mot/117093.txt` (6,221,412 B) and `mot/clips/117093.mp4` (304,980,773 B) were downloaded **at the user's explicit instruction**, via the user's own logged-in Hugging Face session, at the pinned revision `325bd4c5…`, to git-ignored `data/raw/`. `scripts/download_test_matches.py` was **not** invoked. No held-out file was downloaded, opened or hashed. |
 | No Git writes | `git clone`, `git fetch`, `git switch --track` (team instructions) and one `git stash` + `git stash pop` (to test whether 4 test failures pre-existed; restored at once, stash list empty). Nothing staged/committed/pushed; no Git config changed. |
 | Lead coordination | Both the install and the download needed lead (Member 1) coordination per the team rules; **please tell Member 1**. |
@@ -26,7 +26,7 @@ Every document listed in the prompt was read in full (first pass partly after co
 * **Integration request M4-01 (lead):** lightweight PNG copies of the real figures in `docs/phase3/members/member4_figures/` (13 PNGs + README, ~4 MB) so reviewers can see them in the PR. This path is not on the ownership list; remove it if declined — nothing depends on it.
 
 ## 3. Tests executed
-`python -m pytest tests/phase3/test_member4.py -q -p no:cacheprovider` → **34 passed**. Whole `tests/phase3`: 85 pass, 7 fail:
+`python -m pytest tests/phase3/test_member4.py -q -p no:cacheprovider` → **36 passed**. Whole `tests/phase3` on `main` + this branch (2026-12-20): 154 pass, 14 fail, 1 skip — none from Member 4 code: 9 `test_architecture` cases (lead-owned: scaffold assumptions for notebooks and scripts, plus `test_syntax`, which reads `demos/phase3/member1.py` with the Windows code page), 4 `test_contracts` line-ending/registry cases, 1 Member 5 OpenCV-version case. Earlier count (85 pass / 7 fail) was before Members 1–3 and 5 were merged. The original list:
 * 4 pre-existing (`test_contracts` round-trip/registry; Windows `autocrlf` changes fixture bytes — Member 1 reported the same as lead request M1-01);
 * 3 shared scaffold tests that now correctly fail because scaffolds were replaced (`test_notebooks_are_unexecuted_scaffolds`, `test_help_and_explicit_failure` for the two Member 4 scripts) — the lead should relax them.
 
@@ -58,14 +58,18 @@ All six maps are finite, aligned to original pixels and pass the deletion test. 
 ### 4.4 Reference paper (Scott et al., arXiv:2508.01802v2, read 2026-12-18)
 Evaluates game-state reconstruction (GS-HOTA 12.25 all halves; 10.96 on test halves M7/M9) and ball action spotting; **no detector AP and no box-level MOT/HOTA**; pitch coordinates except a 4-minute curated box subset. Not comparable with our AP/HOTA/split/clip lengths; no gain over the paper is claimed. (Tail of §4.6/4.9/4.10 was read from a fetched summary; the box-MOT leaderboard was not consulted.)
 
+### 4.5 Review of Members 3 and 5 (merged in `main`, 2026-12-20)
+**Tracking (Member 3, T0–T3, win60s, 1,500 frames, 33,000 GT boxes).** Run `m3_val_117093_win60s_20261219_01` received as a zip (not in Git) and checked with `--mode certify_tracking --tracking-run <extracted folder>` (run `track_cert_20261220_v3`): (a) all six Track tables match the SHA-256 in his manifest, and his GT file matches `input_hashes.gt`; (b) no duplicate track ID inside any frame, all frames in 0..1499; (c) an **independent CLEAR-MOT recount** from the Track tables (IoU ≥ 0.5, Hungarian) reproduces his FP/FN/ID switches **exactly for T0, T1b, T2, T3 and within one box for T1a and T1c** (tie-breaking); (d) MOTA = 1 − (FP+FN+IDSW)/33,000 holds for all runs; (e) T0 equals the accepted Phase 2 row exactly (HOTA .4321, DetA .4797, AssA .3903, IDF1 .4327, MOTA .3255, IDSW 172); (f) the pre-registered rule in `tracking.yaml` selects **T1b**; (g) his tests pass (24). (h) **canonical TrackEval 1.3.0 recomputation** (`soccertrack.evaluate.evaluate_tracking`, ground truth = the official 117093 annotations loaded independently, not his exported `gt.txt`) reproduces his HOTA, DetA, AssA, IDF1, MOTA and ID switches **exactly (difference 0.0000)** for T0, T1a, T1b, T1c and T3 (T2 BoT-SORT has no canonical metadata, so only the count recount applies). **Not verified:** the Phase 2 detection file behind his input hash (not on this machine). Interpretation to carry: T1b (new-track threshold 0.6) halves FP (18,374 → 9,332) and raises DetA .480 → .568 but adds 669 misses; T3 stitching trades −9 ID switches for −0.001 HOTA and is not selected; everything is selected and measured on the same 60 s of one clip, on **D0** detections.
+**Football analytics (Member 5, W1–W3)** — read, not recomputed (needs calibration/keypoint files I do not have). Cross-member consistency checked from the committed text: track counts per run (240/195/119/102/237/85) equal Member 3's produced-ID counts. Points a reader should weigh: the pre-registered 13-frame smoothing **failed** plausibility and the 37-frame window was chosen post hoc on validation (stated by Member 5); tracker peak speeds of 18.6–25 m/s versus a GT maximum of 7.71 m/s mean the tracker outputs are not yet usable for sprint metrics; D-final × T1b is pending. Their `test_fisheye_calibration_recovers_known_synthetic_camera` fails in my environment because OpenCV here has no `cv2.fisheye.CALIB_RECOMPUTE_EXTRINSIC` (version difference; not investigated further, not my module).
+**Cross-member dependency found:** the D-final × tracker/workload rows need Member 2's selected detections on `win60s` (consecutive frames); his delivery covers `eval10` only.
+
 ## 5. Caveats that travel with the numbers
 Match 117093 selected the epoch-18 checkpoint (tile validation) and is also the comparison set — D1/D4 are optimistic development estimates. Tile mAP50:95 (.715) ≠ full-frame AP50:95 (.695). The D0/D1/D4 evaluation uses the files received from Members 1 and 2 (hash-verified); my own reproductions are byte-identical to Member 2's. Wilson intervals ignore frame correlation. Single clip, every 10th frame.
 
 ## 6. Open items / waiting on
 | Item | Waiting on |
 |---|---|
-| T0–T3 certification (Tracks, `trackeval`) | Member 3 (no commits yet) |
-| Member 5 analytics review | Member 5 (no commits) |
+| D-final × T0/T1b matrix and workload row | Member 2: selected detections on `win60s` |
 | Frozen held-out test | Lead only; gate implemented, not run |
 
 ## 7. Artifacts (git-ignored, SHA-256 prefixes) and reproduction

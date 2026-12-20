@@ -322,3 +322,103 @@ def ablation_table(documents: list[tuple[str, Mapping]], metrics: tuple[str, ...
             row[f"d_{m}"] = None if v is None or r is None else round(v - r, 6)
         rows.append(row)
     return rows
+
+
+# --------------------------------------------------------------------------------------------------
+# Tracking certification from REPORTED numbers (no tracks are read here)
+# --------------------------------------------------------------------------------------------------
+def parse_tracking_table(markdown: str) -> list[dict[str, Any]]:
+    """Parse the Member 3 results table (first markdown table whose header starts with ``Run | HOTA``)."""
+    lines = markdown.splitlines()
+    for i, line in enumerate(lines):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) > 8 and cells[0] == "Run" and cells[1] == "HOTA":
+            header = [c.lower().rstrip("*") for c in cells]
+            rows = []
+            for row in lines[i + 2:]:
+                if not row.strip().startswith("|"):
+                    break
+                vals = [c.strip().replace("*", "").replace(",", "") for c in row.strip().strip("|").split("|")]
+                rec: dict[str, Any] = {"run": vals[0]}
+                for key, val in zip(header[1:], vals[1:]):
+                    try:
+                        rec[key] = float(val.replace("+", ""))
+                    except ValueError:
+                        rec[key] = None
+                rows.append(rec)
+            return rows
+    raise ValueError("tracking results table not found")
+
+
+def certify_tracking_report(rows: list[Mapping], *, n_gt: int, accepted_t0: Mapping, candidates: list[str],
+                            tie_break: tuple[str, ...] = ("idf1", "idsw", "frag"), tol: float = 6e-4) -> dict[str, Any]:
+    """Checks that need no track files: MOTA identity, T0 == accepted Phase 2 row, pre-registered selection rule."""
+    by_id = {r["run"].split()[0]: r for r in rows}
+    out: dict[str, Any] = {"scope": "reported numbers only; no track file was read or recomputed", "n_gt": n_gt, "checks": {}}
+    mota = {}
+    for rid, r in by_id.items():
+        if None in (r.get("fp"), r.get("fn"), r.get("idsw"), r.get("mota")):
+            continue
+        implied = 1.0 - (r["fp"] + r["fn"] + r["idsw"]) / n_gt
+        mota[rid] = {"reported": r["mota"], "implied": round(implied, 4), "ok": abs(implied - r["mota"]) <= tol}
+    out["checks"]["mota_identity"] = mota
+    t0 = by_id["T0"]
+    out["checks"]["t0_equals_accepted_phase2"] = {k: {"reported": t0[k], "accepted": accepted_t0[k], "ok": abs(t0[k] - accepted_t0[k]) <= tol}
+                                                  for k in accepted_t0 if k in t0}
+    pool = [by_id[c] for c in ("T1a", "T1b", "T1c", "T2") if c in by_id]
+    best = max(pool, key=lambda r: (r["hota"], r["idf1"], -r["idsw"], -r["frag"]))
+    out["checks"]["selected_by_rule"] = {"recomputed_selection": best["run"], "candidates_in_table": [r["run"] for r in pool]}
+    out["checks"]["expected_candidates_present"] = {c: c.split("_")[0] in by_id for c in candidates}
+    out["all_ok"] = (all(v["ok"] for v in mota.values()) and all(v["ok"] for v in out["checks"]["t0_equals_accepted_phase2"].values())
+                     and all(out["checks"]["expected_candidates_present"].values()))
+    return out
+
+
+def _box_iou(a, b) -> float:
+    iw = max(0.0, min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]))
+    ih = max(0.0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]))
+    inter = iw * ih
+    return inter / (a[2] * a[3] + b[2] * b[3] - inter) if inter > 0 else 0.0
+
+
+def clear_mot_counts(gt: Mapping[int, list], pred: Mapping[int, list], n_frames: int, iou_min: float = 0.5) -> dict[str, Any]:
+    """Independent CLEAR-MOT counts (FP/FN/ID switches/MOTA). NOT the canonical evaluator (no HOTA/IDF1).
+
+    ``gt``/``pred``: frame -> list of ``(id, x, y, w, h)``. Previous pairings are kept while IoU >= ``iou_min``,
+    the rest is solved per frame with the Hungarian algorithm. Tie-breaking can differ from TrackEval by a box.
+    """
+    import numpy as np
+    from scipy.optimize import linear_sum_assignment
+    fp = fn = idsw = n_gt = 0
+    prev: dict[int, int] = {}
+    last: dict[int, int] = {}
+    for frame in range(n_frames):
+        g, p = gt.get(frame, []), pred.get(frame, [])
+        n_gt += len(g)
+        cur: dict[int, int] = {}
+        used: set[int] = set()
+        for gi, gbox in enumerate(g):
+            want = prev.get(gbox[0])
+            for pj, pbox in enumerate(p):
+                if pbox[0] == want and pj not in used and _box_iou(gbox[1:], pbox[1:]) >= iou_min:
+                    cur[gi] = pj
+                    used.add(pj)
+                    break
+        rg = [i for i in range(len(g)) if i not in cur]
+        rp = [j for j in range(len(p)) if j not in used]
+        if rg and rp:
+            cost = np.array([[1.0 - _box_iou(g[i][1:], p[j][1:]) for j in rp] for i in rg])
+            for x, y in zip(*linear_sum_assignment(cost)):
+                if cost[x, y] <= 1.0 - iou_min:
+                    cur[rg[x]] = rp[y]
+                    used.add(rp[y])
+        fn += len(g) - len(cur)
+        fp += len(p) - len(cur)
+        prev = {}
+        for gi, pj in cur.items():
+            gid, tid = g[gi][0], p[pj][0]
+            prev[gid] = tid
+            if gid in last and last[gid] != tid:
+                idsw += 1
+            last[gid] = tid
+    return {"fp": fp, "fn": fn, "idsw": idsw, "n_gt": n_gt, "mota": round(1.0 - (fp + fn + idsw) / n_gt, 4) if n_gt else None}

@@ -36,6 +36,11 @@ reference_protocol:
   coordinates: pitch metres 105x68 (GSR); image-space boxes only in the curated 4-minute subset
   test_matches: [M7, M9]
   direct_numeric_comparison: not_valid
+tracking_certification:      # reported-number consistency of Member 3's T0-T3 table; NOT a recomputation from tracks
+  member3_handoff: docs/phase3/members/MEMBER_3_HANDOFF.md
+  tracking_config: configs/phase3/tracking.yaml
+  n_gt: 33000                # win60s: 1,500 frames, 22 IDs (Member 3 handoff section 2)
+  accepted_phase2_t0: {hota: 0.4321, deta: 0.4797, assa: 0.3903, idf1: 0.4327, mota: 0.3255, idsw: 172}   # docs/phase2/report/phase2_report.md
 evaluate:
   runs:
     - {id: D0_pretrained, detections_artifact: detections_D0_M1, experiment_artifact: null, registry_kind: validation_detection}   # Member 1 / Phase 2 cache, hash-verified against comparison.json
