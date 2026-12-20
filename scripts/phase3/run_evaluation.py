@@ -212,15 +212,25 @@ def main() -> None:
     parser.add_argument("--split", choices=("train", "val"), default="val")
     parser.add_argument("--registry", required=True, help="ignored local artifact registry JSON")
     parser.add_argument("--output", required=True, help="fresh outputs/phase3/member4/<run_id> directory")
-    parser.add_argument("--mode", choices=("certify", "evaluate"), default="certify")
+    parser.add_argument("--mode", choices=("certify", "evaluate", "certify_tracking"), default="certify")
     args = parser.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     EV.require_authorization(args.split)                      # development splits only
     out = Path(args.output)
     if out.exists():
         raise SystemExit(f"{out} exists; results are never overwritten")
-    registry, root = _load_registry(Path(args.registry))
     out.mkdir(parents=True)
+    if args.mode == "certify_tracking":     # reported-number checks only; reads no tracks, no detections, no registry artifacts
+        tcfg = cfg["tracking_certification"]
+        tracking = yaml.safe_load(Path(tcfg["tracking_config"]).read_text(encoding="utf-8"))
+        report = EV.certify_tracking_report(EV.parse_tracking_table(Path(tcfg["member3_handoff"]).read_text(encoding="utf-8")), n_gt=tcfg["n_gt"],
+                                            accepted_t0=tcfg["accepted_phase2_t0"], candidates=[c["id"] for c in tracking["candidates"]])
+        report["tracking_config"] = {"selection_metric": tracking["selection_metric"], "tie_break": tracking["tie_break"], "frames": tracking["frames"], "match": tracking["match"]}
+        report["run"] = {"owner": "member4", "mode": args.mode, "split": args.split, "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                         "git_commit": _git_revision(), "config_digest": config_digest(cfg), "inputs": {k: EV.sha256_file(Path(tcfg[k])) for k in ("member3_handoff", "tracking_config")}}
+        (out / "tracking_certification.json").write_text(json.dumps(report, indent=2, allow_nan=False, default=str) + "\n", encoding="utf-8")
+        print(json.dumps(report["checks"], indent=1)); print("all_ok:", report["all_ok"]); return
+    registry, root = _load_registry(Path(args.registry))
     if args.mode == "certify":
         result = certify(cfg, registry, root, out)
     else:

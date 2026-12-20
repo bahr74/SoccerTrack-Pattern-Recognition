@@ -433,3 +433,26 @@ def test_real_scale_fix_input_side_never_upsamples_small_crop():
     import inspect
     src = inspect.getsource(XA.load_yolo_predict_fn)
     assert "scale * max(image.shape[:2])" in src and "scale=None" in XA.load_yolo_predict_fn.__doc__
+
+
+# --- tracking certification from reported numbers ------------------------------------------------
+_TRACK_MD = """
+| Run | HOTA | DetA | AssA | IDF1 | MOTA | IDSW | Frag | FP | FN | IDs | ms/frame* |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| T0 reference | 0.4321 | 0.4797 | 0.3903 | 0.4327 | 0.3255 | 172 | 289 | 18,374 | 3,711 | 240 | 2.27 |
+| **T1b stricter births** | **0.4854** | 0.5681 | 0.4159 | 0.5107 | 0.5803 | 137 | **276** | **9,332** | 4,380 | 119 | 1.83 |
+| T1c combined | 0.4820 | 0.5664 | 0.4112 | **0.5185** | 0.5767 | 138 | 292 | 9,611 | 4,220 | 102 | 1.91 |
+"""
+_ACCEPTED = {"hota": 0.4321, "deta": 0.4797, "assa": 0.3903, "idf1": 0.4327, "mota": 0.3255, "idsw": 172}
+
+
+def test_tracking_report_certification_passes_and_detects_tampering():
+    from soccertrack.phase3 import evaluation as EV
+    rows = EV.parse_tracking_table(_TRACK_MD)
+    assert [r["run"].split()[0] for r in rows] == ["T0", "T1b", "T1c"]
+    ok = EV.certify_tracking_report(rows, n_gt=33000, accepted_t0=_ACCEPTED, candidates=["T1b_x", "T1c_y"])
+    assert ok["all_ok"] and ok["checks"]["selected_by_rule"]["recomputed_selection"].startswith("T1b")
+    bad = [dict(r) for r in rows]; bad[1]["fp"] = 5000.0          # break the MOTA identity
+    assert not EV.certify_tracking_report(bad, n_gt=33000, accepted_t0=_ACCEPTED, candidates=["T1b_x"])["all_ok"]
+    bad0 = [dict(r) for r in rows]; bad0[0]["hota"] = 0.50         # T0 no longer the accepted baseline
+    assert not EV.certify_tracking_report(bad0, n_gt=33000, accepted_t0=_ACCEPTED, candidates=["T1b_x"])["all_ok"]

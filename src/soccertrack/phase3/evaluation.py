@@ -322,3 +322,53 @@ def ablation_table(documents: list[tuple[str, Mapping]], metrics: tuple[str, ...
             row[f"d_{m}"] = None if v is None or r is None else round(v - r, 6)
         rows.append(row)
     return rows
+
+
+# --------------------------------------------------------------------------------------------------
+# Tracking certification from REPORTED numbers (no tracks are read here)
+# --------------------------------------------------------------------------------------------------
+def parse_tracking_table(markdown: str) -> list[dict[str, Any]]:
+    """Parse the Member 3 results table (first markdown table whose header starts with ``Run | HOTA``)."""
+    lines = markdown.splitlines()
+    for i, line in enumerate(lines):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) > 8 and cells[0] == "Run" and cells[1] == "HOTA":
+            header = [c.lower().rstrip("*") for c in cells]
+            rows = []
+            for row in lines[i + 2:]:
+                if not row.strip().startswith("|"):
+                    break
+                vals = [c.strip().replace("*", "").replace(",", "") for c in row.strip().strip("|").split("|")]
+                rec: dict[str, Any] = {"run": vals[0]}
+                for key, val in zip(header[1:], vals[1:]):
+                    try:
+                        rec[key] = float(val.replace("+", ""))
+                    except ValueError:
+                        rec[key] = None
+                rows.append(rec)
+            return rows
+    raise ValueError("tracking results table not found")
+
+
+def certify_tracking_report(rows: list[Mapping], *, n_gt: int, accepted_t0: Mapping, candidates: list[str],
+                            tie_break: tuple[str, ...] = ("idf1", "idsw", "frag"), tol: float = 6e-4) -> dict[str, Any]:
+    """Checks that need no track files: MOTA identity, T0 == accepted Phase 2 row, pre-registered selection rule."""
+    by_id = {r["run"].split()[0]: r for r in rows}
+    out: dict[str, Any] = {"scope": "reported numbers only; no track file was read or recomputed", "n_gt": n_gt, "checks": {}}
+    mota = {}
+    for rid, r in by_id.items():
+        if None in (r.get("fp"), r.get("fn"), r.get("idsw"), r.get("mota")):
+            continue
+        implied = 1.0 - (r["fp"] + r["fn"] + r["idsw"]) / n_gt
+        mota[rid] = {"reported": r["mota"], "implied": round(implied, 4), "ok": abs(implied - r["mota"]) <= tol}
+    out["checks"]["mota_identity"] = mota
+    t0 = by_id["T0"]
+    out["checks"]["t0_equals_accepted_phase2"] = {k: {"reported": t0[k], "accepted": accepted_t0[k], "ok": abs(t0[k] - accepted_t0[k]) <= tol}
+                                                  for k in accepted_t0 if k in t0}
+    pool = [by_id[c] for c in ("T1a", "T1b", "T1c", "T2") if c in by_id]
+    best = max(pool, key=lambda r: (r["hota"], r["idf1"], -r["idsw"], -r["frag"]))
+    out["checks"]["selected_by_rule"] = {"recomputed_selection": best["run"], "candidates_in_table": [r["run"] for r in pool]}
+    out["checks"]["expected_candidates_present"] = {c: c.split("_")[0] in by_id for c in candidates}
+    out["all_ok"] = (all(v["ok"] for v in mota.values()) and all(v["ok"] for v in out["checks"]["t0_equals_accepted_phase2"].values())
+                     and all(out["checks"]["expected_candidates_present"].values()))
+    return out
