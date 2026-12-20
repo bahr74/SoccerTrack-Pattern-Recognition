@@ -456,3 +456,16 @@ def test_tracking_report_certification_passes_and_detects_tampering():
     assert not EV.certify_tracking_report(bad, n_gt=33000, accepted_t0=_ACCEPTED, candidates=["T1b_x"])["all_ok"]
     bad0 = [dict(r) for r in rows]; bad0[0]["hota"] = 0.50         # T0 no longer the accepted baseline
     assert not EV.certify_tracking_report(bad0, n_gt=33000, accepted_t0=_ACCEPTED, candidates=["T1b_x"])["all_ok"]
+
+
+def test_clear_mot_counts_known_cases():
+    from soccertrack.phase3 import evaluation as EV
+    box = lambda i, x: (i, x, 0.0, 10.0, 20.0)
+    gt = {f: [box(1, 0.0 + f), box(2, 100.0)] for f in range(4)}
+    perfect = {f: [box(7, 0.0 + f), box(8, 100.0)] for f in range(4)}
+    assert EV.clear_mot_counts(gt, perfect, 4) == {"fp": 0, "fn": 0, "idsw": 0, "n_gt": 8, "mota": 1.0}
+    swap = {f: [box(7 if f < 2 else 9, 0.0 + f), box(8, 100.0)] for f in range(4)}       # identity of player 1 changes once
+    assert EV.clear_mot_counts(gt, swap, 4)["idsw"] == 1
+    extra = {f: perfect[f] + [box(50, 500.0)] for f in range(4)}                          # one false box per frame
+    miss = {f: perfect[f][:1] for f in range(4)}                                          # second player never found
+    assert EV.clear_mot_counts(gt, extra, 4)["fp"] == 4 and EV.clear_mot_counts(gt, miss, 4)["fn"] == 4

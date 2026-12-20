@@ -372,3 +372,53 @@ def certify_tracking_report(rows: list[Mapping], *, n_gt: int, accepted_t0: Mapp
     out["all_ok"] = (all(v["ok"] for v in mota.values()) and all(v["ok"] for v in out["checks"]["t0_equals_accepted_phase2"].values())
                      and all(out["checks"]["expected_candidates_present"].values()))
     return out
+
+
+def _box_iou(a, b) -> float:
+    iw = max(0.0, min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]))
+    ih = max(0.0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]))
+    inter = iw * ih
+    return inter / (a[2] * a[3] + b[2] * b[3] - inter) if inter > 0 else 0.0
+
+
+def clear_mot_counts(gt: Mapping[int, list], pred: Mapping[int, list], n_frames: int, iou_min: float = 0.5) -> dict[str, Any]:
+    """Independent CLEAR-MOT counts (FP/FN/ID switches/MOTA). NOT the canonical evaluator (no HOTA/IDF1).
+
+    ``gt``/``pred``: frame -> list of ``(id, x, y, w, h)``. Previous pairings are kept while IoU >= ``iou_min``,
+    the rest is solved per frame with the Hungarian algorithm. Tie-breaking can differ from TrackEval by a box.
+    """
+    import numpy as np
+    from scipy.optimize import linear_sum_assignment
+    fp = fn = idsw = n_gt = 0
+    prev: dict[int, int] = {}
+    last: dict[int, int] = {}
+    for frame in range(n_frames):
+        g, p = gt.get(frame, []), pred.get(frame, [])
+        n_gt += len(g)
+        cur: dict[int, int] = {}
+        used: set[int] = set()
+        for gi, gbox in enumerate(g):
+            want = prev.get(gbox[0])
+            for pj, pbox in enumerate(p):
+                if pbox[0] == want and pj not in used and _box_iou(gbox[1:], pbox[1:]) >= iou_min:
+                    cur[gi] = pj
+                    used.add(pj)
+                    break
+        rg = [i for i in range(len(g)) if i not in cur]
+        rp = [j for j in range(len(p)) if j not in used]
+        if rg and rp:
+            cost = np.array([[1.0 - _box_iou(g[i][1:], p[j][1:]) for j in rp] for i in rg])
+            for x, y in zip(*linear_sum_assignment(cost)):
+                if cost[x, y] <= 1.0 - iou_min:
+                    cur[rg[x]] = rp[y]
+                    used.add(rp[y])
+        fn += len(g) - len(cur)
+        fp += len(p) - len(cur)
+        prev = {}
+        for gi, pj in cur.items():
+            gid, tid = g[gi][0], p[pj][0]
+            prev[gid] = tid
+            if gid in last and last[gid] != tid:
+                idsw += 1
+            last[gid] = tid
+    return {"fp": fp, "fn": fn, "idsw": idsw, "n_gt": n_gt, "mota": round(1.0 - (fp + fn + idsw) / n_gt, 4) if n_gt else None}

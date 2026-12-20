@@ -206,6 +206,36 @@ def evaluate_mode(cfg, registry, root, out, args):
     return {"evaluations": results}
 
 
+def recount_tracking(run: Path, handoff: Path, n_gt: int) -> dict:
+    """Hash-verify Member 3's Track tables and recount FP/FN/IDSW/MOTA independently (CLEAR-MOT; not HOTA/IDF1)."""
+    import csv
+    from collections import defaultdict
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    reported = {r["run"].split()[0]: r for r in EV.parse_tracking_table(handoff.read_text(encoding="utf-8"))}
+    gt = defaultdict(list)
+    gt_file = run / "trackeval" / "T0_reference" / "gt" / "seq" / "gt" / "gt.txt"
+    for r in csv.reader(gt_file.open(encoding="utf-8")):
+        gt[int(r[0]) - 1].append((int(r[1]), *map(float, r[2:6])))
+    out = {"scope": "independent CLEAR-MOT recount from the Track tables; HOTA/IDF1/AssA are NOT recomputed (TrackEval is not installed)",
+           "gt_sha256_matches_manifest": EV.sha256_file(gt_file) == manifest["input_hashes"]["gt"], "runs": {}}
+    ok = out["gt_sha256_matches_manifest"]
+    for name, digest in manifest["output_hashes"].items():
+        path = run / "tracks" / f"{name}.csv"
+        pred = defaultdict(list)
+        for r in csv.DictReader(path.open(encoding="utf-8")):
+            pred[int(r["frame"])].append((int(r["track_id"]), float(r["x"]), float(r["y"]), float(r["w"]), float(r["h"])))
+        counts = EV.clear_mot_counts(gt, pred, 1500)
+        rep = reported[name.split("_")[0]]
+        diff = {k: int(counts[k] - rep[k]) for k in ("fp", "fn", "idsw")}
+        entry = {"sha256_matches_manifest": EV.sha256_file(path) == digest, "recount": counts, "reported": {k: rep[k] for k in ("fp", "fn", "idsw", "mota")},
+                 "difference": diff, "max_abs_difference": max(abs(v) for v in diff.values()), "duplicate_ids_in_a_frame": sum(len(v) - len({t[0] for t in v}) for v in pred.values())}
+        entry["ok"] = entry["sha256_matches_manifest"] and entry["max_abs_difference"] <= 2 and entry["duplicate_ids_in_a_frame"] == 0 and abs(counts["n_gt"] - n_gt) == 0
+        out["runs"][name] = entry
+        ok &= entry["ok"]
+    out["all_ok"] = bool(ok)
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", required=True)
@@ -213,6 +243,7 @@ def main() -> None:
     parser.add_argument("--registry", required=True, help="ignored local artifact registry JSON")
     parser.add_argument("--output", required=True, help="fresh outputs/phase3/member4/<run_id> directory")
     parser.add_argument("--mode", choices=("certify", "evaluate", "certify_tracking"), default="certify")
+    parser.add_argument("--tracking-run", default=None, help="certify_tracking: extracted Member 3 run folder (manifest.json, tracks/, trackeval/); enables the independent CLEAR-MOT recount")
     args = parser.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     EV.require_authorization(args.split)                      # development splits only
@@ -225,6 +256,9 @@ def main() -> None:
         tracking = yaml.safe_load(Path(tcfg["tracking_config"]).read_text(encoding="utf-8"))
         report = EV.certify_tracking_report(EV.parse_tracking_table(Path(tcfg["member3_handoff"]).read_text(encoding="utf-8")), n_gt=tcfg["n_gt"],
                                             accepted_t0=tcfg["accepted_phase2_t0"], candidates=[c["id"] for c in tracking["candidates"]])
+        if args.tracking_run:
+            report["recount_from_tracks"] = recount_tracking(Path(args.tracking_run), Path(tcfg["member3_handoff"]), tcfg["n_gt"])
+            report["all_ok"] = bool(report["all_ok"] and report["recount_from_tracks"]["all_ok"])
         report["tracking_config"] = {"selection_metric": tracking["selection_metric"], "tie_break": tracking["tie_break"], "frames": tracking["frames"], "match": tracking["match"]}
         report["run"] = {"owner": "member4", "mode": args.mode, "split": args.split, "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                          "git_commit": _git_revision(), "config_digest": config_digest(cfg), "inputs": {k: EV.sha256_file(Path(tcfg[k])) for k in ("member3_handoff", "tracking_config")}}
